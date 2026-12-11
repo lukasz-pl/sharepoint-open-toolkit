@@ -1,5 +1,9 @@
 # SharePoint Open Toolkit · 0.1.0
 
+> **Prototyp edukacyjny.** Projekt nie jest utrzymywany. Brak wsparcia i planowanych aktualizacji. Używaj tylko fikcyjnych danych.
+>
+> **Educational prototype.** Unmaintained. No support or updates are planned. Use fictional data only.
+
 ## Polski
 
 Otwórz index.html w przeglądarce. Nie wymaga instalacji ani połączenia z Microsoft 365. Formularze działają lokalnie, bez zapisu po przełączeniu modułu.
@@ -19,6 +23,6 @@ Choose Kolumna for text badges, Statusy for a single matching value, Terminy for
 
 ## Tests / Testy
 
-Run `node test.cjs` with Node.js 20+. Logic tests only. Browser rendering and SharePoint integration still need manual verification. Independent project, MIT license. Contributions welcome with a minimal example and synthetic data.
+Run `node test.cjs` with Node.js 20+. Logic tests only. Browser rendering and SharePoint integration still need manual verification. Independent project, MIT license.
 
 [Microsoft Learn](https://learn.microsoft.com/sharepoint/dev/declarative-customization/column-formatting)
