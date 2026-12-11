@@ -1,0 +1,51 @@
+<!doctype html><html lang="pl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SharePoint Open Toolkit</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:1120px;padding:4%;background:#eef3f6;color:#102e41;font:16px/1.5 system-ui}header{background:#102e41;color:white;border-radius:20px;padding:28px}h1{font-size:clamp(28px,5vw,46px);letter-spacing:-1px;margin:6px 0}small{font-weight:bold;letter-spacing:1px;color:#75e4c6}nav{display:flex;flex-wrap:wrap;gap:6px;margin:18px 0}button,input,select{border:1px solid #bfced5;border-radius:9px;padding:11px;font:inherit;background:white;color:inherit}button{cursor:pointer;font-weight:600}button:hover{border-color:#008574}button[aria-pressed=true],footer button{background:#006c61;color:white}main{display:grid;grid-template-columns:2fr 3fr;gap:16px}article{background:white;padding:22px;border-radius:16px;min-width:0}label{display:block;margin:14px 0}input,select{display:block;width:100%;margin-top:5px}input[type=color]{height:50px;padding:4px}h2{font-size:20px;margin-top:0}#preview{background:#edf5f5;padding:28px;border-radius:12px;overflow-wrap:anywhere}pre{background:#102e41;color:#cef5ec;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px;border-radius:12px;max-height:300px;overflow:auto}footer{display:flex;flex-wrap:wrap;gap:6px}p{font-size:14px}#msg{color:#925016}@media(max-width:720px){main{grid-template-columns:1fr}article{padding:16px}}
+</style>
+<header><small>OTWARTE NARZĘDZIA　 /　 0.1.0</small><h1>SharePoint Open Toolkit</h1>Przygotuj formatowanie listy bez logowania. Wszystko działa lokalnie.</header>
+<nav id="tabs"></nav><main><article><h2 id="heading"></h2><div id="form"></div><p id="help"></p></article><article><h2>Podgląd</h2><div id="preview"></div><pre id="code"></pre><footer><button id="copy">Kopiuj</button><button id="save">Pobierz</button></footer><p role="status" id="msg"></p></article></main>
+<p>JSON wklej w SharePoint Online → Ustawienia kolumny → Formatuj tę kolumnę → Tryb zaawansowany. Najpierw użyj podglądu na liście testowej. Niezależny projekt społecznościowy.</p>
+<script>
+const schema='https://developer.microsoft.com/json-schemas/sp/v2/column-formatting.schema.json'
+function badge(bg,fg){return {$schema:schema,elmType:'span',txtContent:'@currentField',style:{'background-color':bg,color:fg,padding:'4px 10px','border-radius':'12px','font-weight':'600'}}}
+function statusJSON(key){
+ if(!key.trim()||/['"\\\r\n]/.test(key)||key.startsWith('='))throw Error('Podaj prostą nazwę bez cudzysłowów, ukośnika wstecznego ani początkowego znaku =.')
+ return badge("=if(@currentField == '"+key+"', '#b6f1db', '#e4ebf3')",'#163843')}
+function days(a,b){if(!a||!b)throw Error('Wybierz obie daty.');return (Date.parse(b)-Date.parse(a))/86400000}
+function tile(url,color){if(new URL(url).protocol!=='https:')throw Error('Wymagany adres HTTPS.')
+return {$schema:schema,elmType:'a',attributes:{href:new URL(url).href},txtContent:'@currentField',style:{display:'flex',padding:'16px','border-radius':'8px',color:'#ffffff','background-color':color}}}
+</script>
+<script>
+const el=id=>document.getElementById(id), names=['Kolumna','Statusy','Terminy','Kafelki','Szablony']
+const date=new Date(),iso=d=>[d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')
+const fields=[
+[['Przykładowy tekst','text','Umowa'],['Tło','color','#d3efff'],['Tekst','color','#143656']],
+[['Wyróżniana wartość','text','Gotowe'],['Wartość w podglądzie','text','Gotowe']],
+[['Od dnia','date',iso(date)],['Data ważności','date',iso(new Date(date.getFullYear(),date.getMonth(),date.getDate()+30))]],
+[['Przykładowa etykieta','text','Dokumenty'],['Adres HTTPS','url','https://example.org/'],['Tło','color','#175482']],
+[['Gotowy wzór','select',['Priorytet','Zatwierdzenie','Archiwum','Dokumentacja Microsoft']]]]
+let mode=0
+function show(i){
+ mode=i;el('heading').textContent=names[i];el('form').replaceChildren()
+ Array.from(el('tabs').children).forEach((b,j)=>b.setAttribute('aria-pressed',j===i))
+ fields[i].forEach(([title,type,value],j)=>{let l=document.createElement('label'),x=document.createElement(type==='select'?'select':'input');l.textContent=title;x.id='f'+j;if(type==='select')value.forEach(v=>x.add(new Option(v,v)));else{x.type=type;x.value=value}l.append(x);el('form').append(l)})
+ el('help').textContent=['Dla kolumny tekstowej. Podgląd pokazuje przykład.','Dla pojedynczego wyboru lub tekstu. Pasujący status otrzymuje zielone tło, pozostałe szare.','Różnica dni kalendarzowych. Pobierzesz raport TXT.','Dla kolumny tekstowej. Wszystkie wiersze prowadzą do tego samego adresu. Tekst pochodzi z wiersza.','Gotowe formaty kolumn tekstowych. Zmień wartości na swojej liście zgodnie z przykładem.'][i];render()}
+function render(){
+ let [a,b,c]=fields[mode].map((_,i)=>el('f'+i).value),p=el('preview'),o,label=a
+ p.replaceChildren();el('msg').textContent='';el('code').textContent=''
+ try{
+ if(mode===0)o=badge(b,c)
+ if(mode===1){o=statusJSON(a);label=b}
+ if(mode===2){let n=days(a,b);label=!n?'Termin przypada dziś lub w dniu odniesienia':n>0?'Pozostało dni: '+n:'Dni po terminie: '+(-n);o=a+' → '+b+'\n'+label}
+ if(mode===3)o=tile(b,c)
+ if(mode===4){let j=el('f0').selectedIndex;label=['Pilne','Zatwierdzone','Archiwum','Microsoft Learn'][j];o=[badge('#ffe2db','#802810'),statusJSON(label),badge('#e4ebf3','#38485a'),tile('https://learn.microsoft.com/sharepoint/','#175482')][j]}
+ let s=document.createElement('span');s.textContent=label
+ if(o.style){Object.assign(s.style,o.style);if(o.style['background-color'].startsWith('='))s.style.backgroundColor=mode===4||a===b?'#b6f1db':'#e4ebf3'}
+ p.append(s);el('code').textContent=typeof o==='string'?o:JSON.stringify(o,null,2)
+ }catch(e){el('msg').textContent=mode===3?'Wpisz poprawny adres zaczynający się od https://':e.message}
+ el('save').disabled=el('copy').disabled=!el('code').textContent}
+names.forEach((v,i)=>{let b=document.createElement('button');b.textContent=v;b.onclick=()=>show(i);el('tabs').append(b)})
+el('form').oninput=render;el('copy').onclick=async()=>{try{await navigator.clipboard.writeText(el('code').textContent);el('msg').textContent='Skopiowano'}catch{let r=document.createRange();r.selectNodeContents(el('code'));getSelection().removeAllRanges();getSelection().addRange(r);el('msg').textContent='Naciśnij ⌘C lub Ctrl+C'}}
+el('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([el('code').textContent],{type:'text/plain;charset=utf-8'}));a.download='sharepoint-'+mode+(mode===2?'.txt':'.json');a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+show(0)
+</script></html>
